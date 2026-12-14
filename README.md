@@ -1,8 +1,10 @@
 # MiawPOS UI
 
-Responsive browser client for the authoritative sibling `meawpos-api`. The R6 client chain now connects Google login/session to ROOT context, catalog/pricing, a single-item Cash sale, authoritative readback, and full reversal. The chain is locally proven; full R6 remains open.
+A React and TypeScript checkout for [MiawPOS API](https://github.com/Asyraf2003/meawpos-api). Cashiers can sign in with Google, choose a workspace, price an item, take a cash payment and reverse a sale. The interface supports Indonesian and English.
 
-Canonical rules: [AGENTS.md](AGENTS.md), then the backend's private docs chain. In a local workspace with the private docs checkout initialized, the business-chain checkpoint is `docs/evidence/0009_r6_root_cash_client_chain.md`; the earlier authentication proof remains in `docs/evidence/0008_r6_login_session_client_slice.md`. The `docs` path is intentionally a symlink into the private canonical documentation surface; private docs content is not vendored into this public repository.
+**Status** — In development. Local browser tests cover checkout and refunds. Physical tablet testing and production deployment are still pending.
+
+The [checkout test](e2e/root.spec.ts) drops the response after the server records a sale. It then retries with the same key and checks the recorded sale before issuing a refund. Retry state lasts only while the tab stays open.
 
 ## Run locally
 
@@ -13,7 +15,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Start the sibling backend on `127.0.0.1:8081` with its documented PostgreSQL and Google OIDC configuration. Set `AUTH_GOOGLE_REDIRECT_URL` to the same browser origin as Vite, using the legacy callback path; the backend derives `/api/auth/browser/google/callback` on that allowlisted origin, and both exact callback URIs must be registered with Google. `AUTH_DEBUG_ENABLED` is not needed by this UI. `APP_ENV=local` permits cookies on local HTTP; every non-local environment requires HTTPS.
+Start the [Go API](https://github.com/Asyraf2003/meawpos-api#runtime) on `127.0.0.1:8081` with its documented PostgreSQL and Google OIDC configuration. Set `AUTH_GOOGLE_REDIRECT_URL` to the same browser origin as Vite, using the legacy callback path; the backend derives `/api/auth/browser/google/callback` on that allowlisted origin, and both exact callback URIs must be registered with Google. `AUTH_DEBUG_ENABLED` is not needed by this UI. `APP_ENV=local` permits cookies on local HTTP; every non-local environment requires HTTPS.
 
 Open the Vite URL. The browser calls relative `/api`; Vite forwards it to the backend with the original origin. No production `VITE_*` variable or browser API key is needed.
 
@@ -25,11 +27,11 @@ Open the Vite URL. The browser calls relative `/api`; Vite forwards it to the ba
 - `presentation/` and `components/ui/`: Google login, locale selector, outcome feedback, ROOT selection/creation, catalog detail, Cash and reversal forms, owned shadcn source.
 - `app/`: composition, React Router `BrowserRouter`, and memory-only TanStack Query lifecycle.
 
-ESLint restricts outward imports and browser globals in domain/application. Refresh credentials belong exclusively to the HttpOnly cookie; access tokens stay in private adapter memory. Only `miawpos.locale` may be saved to Web Storage. Indonesian and English are bundled. Neutral CSS variables prepare the design for later theming; R6 supports light mode only.
+ESLint restricts outward imports and browser globals in domain/application. Refresh credentials belong exclusively to the HttpOnly cookie; access tokens stay in private adapter memory. Only `miawpos.locale` may be saved to Web Storage. Indonesian and English are bundled. Neutral CSS variables prepare the design for later theming; The client currently supports light mode only.
 
-## First business chain
+## Checkout and refunds
 
-From `/account`, open the workspace. No accessible ROOT offers first-ROOT creation; one activates automatically; multiple require explicit selection. Selection is session-memory client context, never server authorization. Every scoped operation uses the existing backend authority boundary.
+Open the workspace from `/account`. A workspace is called a **ROOT** in the API. You can create your first workspace, enter your only workspace automatically or choose from several. The API checks access on every request. Every scoped operation uses the existing backend authority boundary.
 
 Create an item with an optional positive integer Rupiah price, then read it from the server. A priced item supports quantity plus Cash received; totals/change come from the posted sale and a fresh GET. Reversal requires a reason and reads back the full server-owned refund. This minimum UI uses the existing create/read-by-ID contracts; it does not invent catalog/sales listing or a dashboard.
 
@@ -49,13 +51,11 @@ GITLEAKS_BIN=/path/to/gitleaks-8.30.1 bash scripts/security-secrets.sh
 
 `proof:browser` requires Go, PostgreSQL CLI tools (`initdb`, `pg_ctl`, `createdb`, `psql`), OpenSSL, curl, the initialized backend docs submodule, and free ports 55437/8081/4173/4184. Run as a non-root user able to initialize PostgreSQL. It starts a disposable cluster, runs the backend-owned security/financial integration gate, and starts the real API with `catalog.core,catalog.pricing,sales,payment.cash` plus a deterministic external OIDC test boundary. The backend still performs discovery, state/nonce/PKCE checks, signed ID-token verification, account/identity persistence, and session creation. The harness serves the **existing** `dist` through a test-only HTTPS reverse proxy. Tablet proof covers first ROOT, catalog, a lost response after Cash commit, same-key replay, persisted readback/reversal, multiple ROOT selection, cross-ROOT denials, and logout. Desktop/mobile cover the business chain in English and 320px reflow. The harness removes its temporary database, keys, and logs. Screenshots remain in ignored `test-results/`; credential-bearing traces and storage state are never exported.
 
-Proof hashes in each private checkpoint identify only that checkpoint's exact browser-tested artifact, not later builds.
-
 ## Static hosting
 
 Publish the exact passed `dist` behind HTTPS, same-origin `/api`, and SPA fallback. [deploy/nginx.conf](deploy/nginx.conf) provides a reference configuration; adapt host, certificate paths, static root, and upstream. Keep API errors upstream-owned and never replace them with `index.html`. A Node application server is not a production dependency.
 
-Local HTTPS simulation and the minimum ROOT/catalog/Cash/readback/reversal chain passed. A deployed production host, remote CI/provenance where required by the release contract, representative physical-tablet validation, and full accessibility/release closure remain R6 proof obligations. Local Chromium emulation is not physical-device or production proof.
+The local HTTPS simulation uses Chromium emulation. Release checks still include a deployed host, accessibility review, physical tablet testing and verification of the deployed build.
 
 ## License and component source
 
